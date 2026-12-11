@@ -139,7 +139,11 @@ impl ThreadPool {
 
         // Wait for every worker to acknowledge completion of this job.
         {
-            let mut g = self.state.completion_mutex.lock().expect("completion mutex");
+            let mut g = self
+                .state
+                .completion_mutex
+                .lock()
+                .expect("completion mutex");
             while self.state.finished_workers.load(Ordering::Acquire) < self.n_workers {
                 g = self
                     .state
@@ -175,7 +179,8 @@ fn worker_loop(state: Arc<PoolState>) {
 
         // Read job. The Release store in parallel_for happens-before this
         // Acquire load via the condvar handoff, so the pointer is valid.
-        let fn_ptr = state.job_fn.load(Ordering::Acquire) as *const *const (dyn Fn(usize) + Send + Sync);
+        let fn_ptr =
+            state.job_fn.load(Ordering::Acquire) as *const *const (dyn Fn(usize) + Send + Sync);
         let n_tasks = state.n_tasks.load(Ordering::Relaxed);
         // SAFETY: see parallel_for; the box stays alive until every worker
         // has bumped `finished_workers`.
@@ -196,7 +201,10 @@ fn worker_loop(state: Arc<PoolState>) {
         // Signal completion. The last worker wakes the caller.
         let prev = state.finished_workers.fetch_add(1, Ordering::AcqRel);
         if prev + 1 == state.n_workers {
-            let _g = state.completion_mutex.lock().expect("worker completion mutex");
+            let _g = state
+                .completion_mutex
+                .lock()
+                .expect("worker completion mutex");
             state.completion_cv.notify_one();
         }
     }
