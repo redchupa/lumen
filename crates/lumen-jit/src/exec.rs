@@ -107,7 +107,6 @@ mod imp {
         ) -> *mut libc_void;
         fn mprotect(addr: *mut libc_void, length: usize, prot: i32) -> i32;
         fn munmap(addr: *mut libc_void, length: usize) -> i32;
-        fn __errno_location() -> *mut i32;
     }
     #[allow(non_camel_case_types)]
     pub type libc_void = std::ffi::c_void;
@@ -135,8 +134,8 @@ mod imp {
             )
         };
         if ptr == MAP_FAILED {
-            // SAFETY: errno is thread-local on Linux/macOS.
-            let err = unsafe { *__errno_location() };
+            // errno via std: `__errno_location` is Linux-only (macOS uses `__error`).
+            let err = std::io::Error::last_os_error().raw_os_error().unwrap_or(0);
             return Err(ExecError::Alloc(err));
         }
         Ok(ptr.cast())
@@ -146,7 +145,7 @@ mod imp {
         // SAFETY: we own `ptr..ptr+len`.
         let rc = unsafe { mprotect(ptr.cast(), len, PROT_READ | PROT_EXEC) };
         if rc != 0 {
-            let err = unsafe { *__errno_location() };
+            let err = std::io::Error::last_os_error().raw_os_error().unwrap_or(0);
             return Err(ExecError::Protect(err));
         }
         Ok(())

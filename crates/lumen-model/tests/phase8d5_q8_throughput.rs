@@ -30,10 +30,14 @@ const QK: usize = 32;
 
 fn make_q8_weights(m: usize, k: usize) -> Vec<BlockQ8_0> {
     assert!(k % QK == 0);
-    let raw: Vec<f32> = (0..m * k)
-        .map(|i| ((i % 17) as f32) * 0.03 - 0.2)
-        .collect();
-    let mut blocks = vec![BlockQ8_0 { d: 0, qs: [0i8; 32] }; (m * k) / QK];
+    let raw: Vec<f32> = (0..m * k).map(|i| ((i % 17) as f32) * 0.03 - 0.2).collect();
+    let mut blocks = vec![
+        BlockQ8_0 {
+            d: 0,
+            qs: [0i8; 32]
+        };
+        (m * k) / QK
+    ];
     quantize_q8_0(&raw, &mut blocks);
     blocks
 }

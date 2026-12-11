@@ -824,36 +824,17 @@ pub fn forward_layer_prefill_jit(
     );
 
     // --- 8. gate / up projection (batched JIT) ---
-    let mut gate = weight_matmul_jit_batched(
-        &ffn_in,
-        &layer.w_gate,
-        seq,
-        cfg.hidden,
-        cfg.ffn_hidden,
-        jit,
-    );
-    let up = weight_matmul_jit_batched(
-        &ffn_in,
-        &layer.w_up,
-        seq,
-        cfg.hidden,
-        cfg.ffn_hidden,
-        jit,
-    );
+    let mut gate =
+        weight_matmul_jit_batched(&ffn_in, &layer.w_gate, seq, cfg.hidden, cfg.ffn_hidden, jit);
+    let up = weight_matmul_jit_batched(&ffn_in, &layer.w_up, seq, cfg.hidden, cfg.ffn_hidden, jit);
 
     // --- 9. SiLU(gate) * up ---
     silu_in_place(&mut gate);
     mul_in_place(&mut gate, &up);
 
     // --- 10. down projection (batched JIT) ---
-    let ffn_out = weight_matmul_jit_batched(
-        &gate,
-        &layer.w_down,
-        seq,
-        cfg.ffn_hidden,
-        cfg.hidden,
-        jit,
-    );
+    let ffn_out =
+        weight_matmul_jit_batched(&gate, &layer.w_down, seq, cfg.ffn_hidden, cfg.hidden, jit);
 
     // --- 11. residual ---
     for (r, o) in resid.iter_mut().zip(ffn_out.iter()) {
@@ -2282,9 +2263,8 @@ mod tests {
 
         let mut cache = LayerKvCache::new(seq, cfg.kv_dim());
         let mut jit = MatmulJitCache::new();
-        let got = forward_layer_prefill_jit(
-            &x, seq, &layer, &mut cache, &positions, &cfg, &mut jit,
-        );
+        let got =
+            forward_layer_prefill_jit(&x, seq, &layer, &mut cache, &positions, &cfg, &mut jit);
 
         assert_eq!(got.len(), want.len());
         // Q8 weights are bit-identical between the two paths; the only error
@@ -2316,9 +2296,7 @@ mod tests {
         let d_in = 32usize;
         let d_out = 16usize;
 
-        let a: Vec<f32> = (0..rows * d_in)
-            .map(|i| ((i % 7) as f32) * 0.1)
-            .collect();
+        let a: Vec<f32> = (0..rows * d_in).map(|i| ((i % 7) as f32) * 0.1).collect();
         let w_f32: Vec<f32> = (0..d_out * d_in)
             .map(|i| ((i % 13) as f32) * 0.06)
             .collect();

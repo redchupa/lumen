@@ -756,8 +756,8 @@ fn emit_function_quant_matmul_q8(
 /// `emit_quant_matmul_q8_n1_body` (the N=1 4-accumulator kernel) called
 /// `N` times across every Qwen2.5-0.5B projection shape (qkv, wo,
 /// gate/up, down). Diagnosis: this body uses one `ymm0` accumulator
-/// and processes K-elements one-at-a-time through scalar `vcvtsi2ss`
-/// + `vmulss` + `vbroadcastss` (5 instructions per element × 32
+/// and processes K-elements one-at-a-time through scalar `vcvtsi2ss` +
+/// `vmulss` + `vbroadcastss` (5 instructions per element × 32
 /// elements per block, all into the same FMA dependency chain). The
 /// N=1 body got Phase 7.G's 4-acc YMM treatment that breaks the
 /// chain and loads weights 8-at-a-time via `vpmovsxbd`.

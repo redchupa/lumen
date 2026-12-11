@@ -382,7 +382,7 @@ fn qwen_bench_pp32() {
     }
     let file = GgufFile::open(QWEN_PATH).expect("open gguf");
     let mut model = model_from_gguf(&file, "qwen2").expect("model");
-    let tok = Tokenizer::from_gguf(&file).expect("tokenizer");
+    let _tok = Tokenizer::from_gguf(&file).expect("tokenizer");
     model.transpose_for_jit();
 
     // Build a 32-token prompt. Synthetic IDs in the small-ID range are fine
