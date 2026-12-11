@@ -579,6 +579,8 @@ mod tests {
     /// where it would win. Builds the same IR pattern as `compile_q8q8_matmul`
     /// but forces `use_avx512 = true` regardless of host policy.
     #[test]
+    // On non-x86_64 hosts (e.g. Apple Silicon CI) the body returns early.
+    #[cfg_attr(not(target_arch = "x86_64"), allow(unreachable_code, unused_imports))]
     fn q8q8_n1_avx512_zmm_kernel_matches_dequant_then_naive() {
         use lumen_codegen::backend::{Backend, CodegenOpts};
         use lumen_codegen::x86_64::X86_64;
